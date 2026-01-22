@@ -7,9 +7,9 @@ let planeY = 200;
 let fuel = 100;
 let gameOver = false;
 let win = false;
-let passengersPickedUp = 0;
-const requiredPassengers = 3;
-let message = "Pick up passengers from 3 cities, then head to VIP City!";
+let money = 0;
+const requiredMoney = 3;
+let message = "Collect money from 3 cities, then head to VIP City!";
 
 // 2. ĐẢM BẢO CÓ ĐỦ 6 THÀNH PHỐ
 // Nếu dữ liệu 'cities' từ Python truyền sang ít hơn 6, ta sẽ tự tạo thêm
@@ -36,6 +36,9 @@ vipCity.name = "VIP City";
 
 // 3. CONTROLS & FUEL DRAIN ON MOVE
 window.addEventListener("keydown", (e) => {
+    if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(e.key)) {
+        e.preventDefault();
+    }
     if (gameOver) return;
     
     let moved = false;
@@ -59,20 +62,18 @@ function checkCollision() {
             let dx = planeX - city.x;
             let dy = planeY - city.y;
             let distance = Math.sqrt(dx * dx + dy * dy);
-
             if (distance < 30) {
                 if (city.name === "VIP City") {
-                    if (passengersPickedUp >= requiredPassengers) {
+                    if (money >= requiredMoney) {
                         city.visited = true;
                         gameOver = true;
                         win = true;
                     } else {
-                        message = "⚠️ Collect " + (requiredPassengers - passengersPickedUp) + " more passengers first!";
+                        message = "⚠️ Collect " + (requiredPassengers - passengersPickedUp) + " more money first!";
                     }
                 } else {
                     city.visited = true;
-                    passengersPickedUp++;
-                    // Thời tiết xấu trừ xăng, tốt cộng xăng
+                    money++;
                     if (["rain", "wind", "hot"].includes(city.weather)) {
                         fuel -= 15;
                         message = "❌ Rough landing! -15 Fuel at " + city.name;
@@ -89,13 +90,11 @@ function checkCollision() {
 // 5. RENDER LOOP
 function draw() {
     ctx.clearRect(0, 0, canvas.width, canvas.height);
-
+    ctx.textAlign = "left";
     if (!gameOver) {
         checkCollision();
         if (fuel <= 0) { fuel = 0; gameOver = true; }
         if (fuel > 100) fuel = 100;
-
-        // Vẽ 6 thành phố
         cityObjects.forEach(city => {
             if (!city.visited) {
                 ctx.beginPath();
@@ -109,18 +108,15 @@ function draw() {
                 ctx.fillText(city.name, city.x - 25, city.y - 20);
             }
         });
-
-        // Vẽ máy bay
         ctx.fillStyle = "#007BFF";
         ctx.fillRect(planeX - 20, planeY - 10, 40, 20);
         ctx.fillStyle = "white";
         ctx.fillRect(planeX - 5, planeY - 15, 10, 30);
-
         // UI
         ctx.fillStyle = "black";
         ctx.font = "bold 16px Arial";
         ctx.fillText("Fuel: " + Math.floor(fuel) + "%", 20, 30);
-        ctx.fillText("Passengers: " + passengersPickedUp + "/" + requiredPassengers, 20, 55);
+        ctx.fillText("Money: " + money + "/" + requiredMoney, 20, 55);
         ctx.fillStyle = "darkred";
         ctx.fillText(message, 20, 85);
 
@@ -132,7 +128,23 @@ function draw() {
         ctx.textAlign = "center";
         ctx.font = "30px Arial";
         ctx.fillText(win ? "MISSION SUCCESS! 🏆" : "GAME OVER 💀", canvas.width/2, canvas.height/2);
+        ctx.font = "18px Arial";
+        ctx.fillStyle = "#00ff88";
+        ctx.fillText("Click to Restart", canvas.width / 2, canvas.height / 2 + 30);
     }
 }
-
+function resetGame() {
+    planeX = 50;
+    planeY = 200;
+    fuel = 100;
+    gameOver = false;
+    win = false;
+    money = 0;
+    message = "Pick up money from 3 cities, then head to VIP City!";
+    cityObjects.forEach(city => city.visited = false);
+    draw();
+}
+canvas.addEventListener("click", () => {
+    if (gameOver) resetGame();
+});
 draw();
